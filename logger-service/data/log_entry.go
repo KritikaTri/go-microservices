@@ -8,6 +8,7 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 type LogEntry struct {
@@ -40,7 +41,7 @@ func (l *LogEntry) All(client *mongo.Client) ([]*LogEntry, error) {
 
 	opts := make([]*LogEntry, 0)
 
-	cursor, err := collection.Find(context.Background(), bson.M{})
+	cursor, err := collection.Find(context.Background(), bson.M{}, options.Find().SetSort(bson.D{{Key: "created_at", Value: -1}}))
 	if err != nil {
 		log.Println("Error finding logs:", err)
 		return opts, err
@@ -58,7 +59,7 @@ func (l *LogEntry) All(client *mongo.Client) ([]*LogEntry, error) {
 		}
 	}
 
-	return opts, nil
+	return opts, cursor.Err()
 }
 
 func (l *LogEntry) GetOne(id string, client *mongo.Client) (*LogEntry, error) {

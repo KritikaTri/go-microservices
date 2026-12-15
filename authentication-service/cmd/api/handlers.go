@@ -2,8 +2,10 @@ package main
 
 import (
 	"authentication/data"
+	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 )
 
@@ -33,6 +35,10 @@ func (app *Config) Authenticate(w http.ResponseWriter, r *http.Request) {
 		app.errorJSON(w, errors.New("invalid credentials"), http.StatusUnauthorized)
 		return
 	}
+	if err := app.logAuthentication(user.Email); err != nil {
+		app.errorJSON(w, err, http.StatusBadGateway)
+		return
+	}
 
 	payload := jsonResponse{
 		Error:   false,
@@ -51,12 +57,33 @@ func (app *Config) validateUser(email, password string) (*data.User, error) {
 		Email: email,
 	}
 
-	// In a real application, verify password hash
-	// For now, accept if email matches
 	err := user.GetByEmail(app.DB)
 	if err != nil {
 		return nil, err
 	}
+	if !user.PasswordMatches(password) {
+		return nil, errors.New("invalid credentials")
+	}
 
 	return user, nil
+}
+
+func (app *Config) logAuthentication(email string) error {
+	entry := struct {
+		Name string `json:"name"`
+		Data string `json:"data"`
+	}{Name: "authentication", Data: fmt.Sprintf("%s logged in", email)}
+	data, err := json.Marshal(entry)
+	if err != nil {
+		return err
+	}
+	response, err := http.Post("http://logger-service/log", "application/json", bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusAccepted {
+		return errors.New("error calling logger service")
+	}
+	return nil
 }

@@ -1,0 +1,51 @@
+name: go-microservices
+
+services:
+  broker-service:
+    build:
+      context: ../broker-service
+      dockerfile: broker-service.dockerfile
+    ports:
+      - "${BROKER_PORT:-8082}:80"
+    restart: unless-stopped
+
+  authentication-service:
+    build:
+      context: ../authentication-service
+      dockerfile: authentication-service.dockerfile
+    environment:
+      DSN: "host=postgres port=5432 user=postgres password=password dbname=users sslmode=disable timezone=UTC connect_timeout=5"
+    restart: unless-stopped
+
+  logger-service:
+    build:
+      context: ../logger-service
+      dockerfile: logger-service.dockerfile
+    environment:
+      MONGO_URI: "mongodb://admin:password@mongo:27017"
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:14.2
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: users
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7.0
+    environment:
+      MONGO_INITDB_DATABASE: logs
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  mongo-data:

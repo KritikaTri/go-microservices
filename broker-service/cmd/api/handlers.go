@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -66,22 +67,63 @@ func (app *Config) HandleSubmission(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *Config) authenticate(w http.ResponseWriter, a AuthPayload) {
+	response, err := app.postService("http://authentication-service/authenticate", a)
+	if err != nil {
+		app.errorJSON(w, err, http.StatusBadGateway)
+		return
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode == http.StatusUnauthorized {
+		app.errorJSON(w, errors.New("invalid credentials"), http.StatusUnauthorized)
+		return
+	}
+	if response.StatusCode != http.StatusAccepted {
+		app.errorJSON(w, errors.New("error calling auth service"), http.StatusBadGateway)
+		return
+	}
+
+	var servicePayload jsonResponse
+	if err := json.NewDecoder(response.Body).Decode(&servicePayload); err != nil || servicePayload.Error {
+		app.errorJSON(w, errors.New("invalid auth service response"), http.StatusBadGateway)
+		return
+	}
+
 	payload := jsonResponse{
 		Error:   false,
 		Message: "Authentication successful",
-		Data: map[string]string{
-			"email": a.Email,
-		},
+		Data:    servicePayload.Data,
 	}
 	app.writeJSON(w, http.StatusAccepted, payload)
 }
 
 func (app *Config) logItem(w http.ResponseWriter, l LogPayload) {
+	response, err := app.postService("http://logger-service/log", l)
+	if err != nil {
+		app.errorJSON(w, err, http.StatusBadGateway)
+		return
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode != http.StatusAccepted {
+		app.errorJSON(w, errors.New("error calling logger service"), http.StatusBadGateway)
+		return
+	}
+
 	payload := jsonResponse{
 		Error:   false,
 		Message: "Log entry created",
 	}
 	app.writeJSON(w, http.StatusAccepted, payload)
+}
+
+func (app *Config) postService(url string, payload interface{}) (*http.Response, error) {
+	data, err := json.Marshal(payload)
+	if err != nil {
+		return nil, err
+	}
+
+	return http.Post(url, "application/json", bytes.NewReader(data))
 }
 
 func (app *Config) sendMail(w http.ResponseWriter, m MailPayload) {

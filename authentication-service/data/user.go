@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"errors"
 	"time"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 type User struct {
@@ -15,9 +17,9 @@ type User struct {
 }
 
 func (u *User) GetByEmail(db *sql.DB) error {
-	row := db.QueryRow("SELECT id, email, created_at, updated_at FROM users WHERE email = $1", u.Email)
+	row := db.QueryRow("SELECT id, email, password, created_at, updated_at FROM users WHERE email = $1", u.Email)
 
-	err := row.Scan(&u.ID, &u.Email, &u.CreatedAt, &u.UpdatedAt)
+	err := row.Scan(&u.ID, &u.Email, &u.Password, &u.CreatedAt, &u.UpdatedAt)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return errors.New("user not found")
@@ -26,6 +28,10 @@ func (u *User) GetByEmail(db *sql.DB) error {
 	}
 
 	return nil
+}
+
+func (u *User) PasswordMatches(password string) bool {
+	return bcrypt.CompareHashAndPassword([]byte(u.Password), []byte(password)) == nil
 }
 
 func (u *User) Insert(db *sql.DB) (int, error) {
