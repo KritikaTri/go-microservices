@@ -1,6 +1,7 @@
 package main
 
 import (
+	"broker/event"
 	"fmt"
 	"log"
 	"net/http"
@@ -8,10 +9,13 @@ import (
 
 const webPort = "80"
 
-type Config struct{}
+type Config struct {
+	publishEvent func([]byte) error
+	logRPC       func(LogPayload) (string, error)
+}
 
 func main() {
-	app := Config{}
+	app := Config{publishEvent: event.Publish, logRPC: logViaRPC}
 
 	log.Printf("Starting broker service on port %s", webPort)
 

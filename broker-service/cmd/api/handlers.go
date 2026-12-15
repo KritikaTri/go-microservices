@@ -4,7 +4,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
+	"net/rpc"
+	"time"
 )
 
 type RequestPayload struct {
@@ -58,12 +61,53 @@ func (app *Config) HandleSubmission(w http.ResponseWriter, r *http.Request) {
 	case "auth":
 		app.authenticate(w, requestPayload.Auth)
 	case "log":
-		app.logItem(w, requestPayload.Log)
+		app.logItemViaRPC(w, requestPayload.Log)
+	case "event":
+		app.logEventViaRabbit(w, requestPayload.Log)
 	case "mail":
 		app.sendMail(w, requestPayload.Mail)
 	default:
 		app.errorJSON(w, errors.New("unknown action"))
 	}
+}
+
+func (app *Config) logItemViaRPC(w http.ResponseWriter, payload LogPayload) {
+	result, err := app.logRPC(payload)
+	if err != nil {
+		app.errorJSON(w, err, http.StatusBadGateway)
+		return
+	}
+	app.writeJSON(w, http.StatusAccepted, jsonResponse{Message: result})
+}
+
+func logViaRPC(payload LogPayload) (string, error) {
+	connection, err := net.DialTimeout("tcp", "logger-service:5001", 10*time.Second)
+	if err != nil {
+		return "", err
+	}
+	if err := connection.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
+		connection.Close()
+		return "", err
+	}
+	client := rpc.NewClient(connection)
+	defer client.Close()
+	var result string
+	if err := client.Call("RPCServer.LogInfo", payload, &result); err != nil {
+		return "", err
+	}
+	return result, nil
+}
+
+func (app *Config) logEventViaRabbit(w http.ResponseWriter, payload LogPayload) {
+	data, err := json.Marshal(payload)
+	if err == nil {
+		err = app.publishEvent(data)
+	}
+	if err != nil {
+		app.errorJSON(w, err, http.StatusBadGateway)
+		return
+	}
+	app.writeJSON(w, http.StatusAccepted, jsonResponse{Message: "logged via RabbitMQ"})
 }
 
 func (app *Config) authenticate(w http.ResponseWriter, a AuthPayload) {
@@ -127,9 +171,19 @@ func (app *Config) postService(url string, payload interface{}) (*http.Response,
 }
 
 func (app *Config) sendMail(w http.ResponseWriter, m MailPayload) {
+	response, err := app.postService("http://mailer-service/send", m)
+	if err != nil {
+		app.errorJSON(w, err, http.StatusBadGateway)
+		return
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusAccepted {
+		app.errorJSON(w, errors.New("error calling mail service"), http.StatusBadGateway)
+		return
+	}
 	payload := jsonResponse{
 		Error:   false,
-		Message: "Email sent successfully",
+		Message: "Message sent to " + m.To,
 	}
 	app.writeJSON(w, http.StatusAccepted, payload)
 }

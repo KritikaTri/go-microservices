@@ -41,6 +41,10 @@ func main() {
 
 	log.Println("Connected to MongoDB!")
 
+	if err := startRPC(client); err != nil {
+		log.Fatal(err)
+	}
+
 	app := Config{Client: client}
 
 	log.Printf("Starting logger service on port %s", webPort)
