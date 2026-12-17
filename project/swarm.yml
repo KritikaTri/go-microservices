@@ -1,0 +1,58 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+
+  front-end:
+    image: kritipa/front-end:latest
+    environment:
+      BROKER_URL: "http://broker-service"
+
+  broker-service:
+    image: kritipa/broker-service:latest
+
+  listener-service:
+    image: kritipa/listener-service:latest
+
+  authentication-service:
+    image: kritipa/authentication-service:latest
+    environment:
+      DSN: "host=postgres port=5432 user=postgres password=password dbname=users sslmode=disable timezone=UTC connect_timeout=5"
+
+  logger-service:
+    image: kritipa/logger-service:latest
+
+  mailer-service:
+    image: kritipa/mail-service:latest
+    environment:
+      MAIL_HOST: mailhog
+      MAIL_PORT: "1025"
+      MAIL_ENCRYPTION: none
+
+  rabbitmq:
+    image: rabbitmq:3.13-alpine
+
+  mailhog:
+    image: mailhog/mailhog:latest
+
+  mongo:
+    image: mongo:7.0
+    environment:
+      MONGO_INITDB_DATABASE: logs
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+
+  postgres:
+    image: postgres:14.2
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: users
+
+configs:
+  caddyfile:
+    file: ./Caddyfile

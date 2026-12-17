@@ -1,0 +1,45 @@
+{{define "content"}}
+<main class="container">
+    <h1>Test microservices</h1>
+    <hr>
+    <div class="controls">
+        <button id="brokerBtn" type="button">Test Broker</button>
+        <button id="authBrokerBtn" type="button">Test Auth</button>
+        <button id="logBtn" type="button">Test Log</button>
+        <button id="mailBtn" type="button">Test Mail</button>
+        <button id="logGBtn" type="button">Test gRPC log</button>
+    </div>
+    <p id="output">Output shows here...</p>
+    <div class="panels">
+        <section class="panel"><h2>Sent</h2><pre id="payload">Nothing sent yet...</pre></section>
+        <section class="panel"><h2>Received</h2><pre id="received">Nothing received yet...</pre></section>
+    </div>
+</main>
+{{end}}
+
+{{define "scripts"}}
+<script>
+const brokerURL = {{printf "%q" .BrokerURL}};
+const output = document.getElementById("output");
+const sent = document.getElementById("payload");
+const received = document.getElementById("received");
+
+async function callBroker(path, payload, method = "POST") {
+    const response = await fetch(brokerURL + path, {
+        method,
+        headers: payload ? {"Content-Type": "application/json"} : undefined,
+        body: payload ? JSON.stringify(payload) : undefined
+    });
+    const data = await response.json();
+    sent.textContent = payload ? JSON.stringify(payload, null, 4) : "empty post request";
+    received.textContent = JSON.stringify(data, null, 4);
+    output.textContent = data.error ? "Error: " + data.message : "Response from broker service: " + data.message;
+}
+
+document.getElementById("brokerBtn").onclick = () => callBroker("", null);
+document.getElementById("authBrokerBtn").onclick = () => callBroker("/handle", {action: "auth", auth: {email: "admin@example.com", password: "verysecret"}});
+document.getElementById("logBtn").onclick = () => callBroker("/handle", {action: "log", log: {name: "event", data: "Some kind of data"}});
+document.getElementById("mailBtn").onclick = () => callBroker("/handle", {action: "mail", mail: {from: "me@example.com", to: "you@there.com", subject: "Test email", message: "Hello world!"}});
+document.getElementById("logGBtn").onclick = () => callBroker("/log-grpc", {name: "event", data: "Some kind of gRPC data"});
+</script>
+{{end}}

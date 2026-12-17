@@ -1,0 +1,19 @@
+{{define "header"}}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microservices in Go</title>
+    <style>
+        :root { color-scheme: light; font-family: sans-serif; }
+        body { margin: 0; background: #f5f7fa; color: #172033; }
+        .container { max-width: 960px; margin: 0 auto; padding: 2rem 1rem; }
+        .controls { display: flex; flex-wrap: wrap; gap: .75rem; }
+        button { border: 1px solid #53657d; border-radius: 4px; background: white; color: #172033; cursor: pointer; padding: .65rem .9rem; }
+        button:hover { background: #e8edf3; }
+        .panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 2rem; }
+        .panel { background: white; border: 1px solid #d6dde7; padding: 1rem; }
+        pre { min-height: 7rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+        @media (max-width: 640px) { .panels { grid-template-columns: 1fr; } }
+    </style>
+</head>
+{{end}}

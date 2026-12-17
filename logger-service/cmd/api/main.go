@@ -44,6 +44,9 @@ func main() {
 	if err := startRPC(client); err != nil {
 		log.Fatal(err)
 	}
+	if err := startGRPC(client); err != nil {
+		log.Fatal(err)
+	}
 
 	app := Config{Client: client}
 

@@ -9,6 +9,16 @@ services:
       - "${BROKER_PORT:-8082}:80"
     restart: unless-stopped
 
+  front-end:
+    build:
+      context: ../front-end
+      dockerfile: front-end.dockerfile
+    environment:
+      BROKER_URL: "http://localhost:${BROKER_PORT:-8082}"
+    ports:
+      - "${FRONTEND_PORT:-8083}:8082"
+    restart: unless-stopped
+
   authentication-service:
     build:
       context: ../authentication-service

@@ -2,12 +2,17 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"net"
 	"net/http"
 	"net/rpc"
 	"time"
+
+	"broker/logs"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 type RequestPayload struct {
@@ -64,11 +69,31 @@ func (app *Config) HandleSubmission(w http.ResponseWriter, r *http.Request) {
 		app.logItemViaRPC(w, requestPayload.Log)
 	case "event":
 		app.logEventViaRabbit(w, requestPayload.Log)
+	case "grpc":
+		app.logViaGRPC(w, requestPayload.Log)
 	case "mail":
 		app.sendMail(w, requestPayload.Mail)
 	default:
 		app.errorJSON(w, errors.New("unknown action"))
 	}
+}
+
+func (app *Config) logViaGRPC(w http.ResponseWriter, payload LogPayload) {
+	connection, err := grpc.DialContext(context.Background(), "logger-service:50001", grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock(), grpc.WithTimeout(10*time.Second))
+	if err != nil {
+		app.errorJSON(w, err, http.StatusBadGateway)
+		return
+	}
+	defer connection.Close()
+	client := logs.NewLogServiceClient(connection)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	response, err := client.WriteLog(ctx, &logs.LogRequest{LogEntry: &logs.Log{Name: payload.Name, Data: payload.Data}})
+	if err != nil {
+		app.errorJSON(w, err, http.StatusBadGateway)
+		return
+	}
+	app.writeJSON(w, http.StatusAccepted, jsonResponse{Message: response.GetResult()})
 }
 
 func (app *Config) logItemViaRPC(w http.ResponseWriter, payload LogPayload) {

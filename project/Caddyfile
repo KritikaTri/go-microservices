@@ -1,0 +1,7 @@
+localhost {
+    reverse_proxy front-end:8082
+}
+
+backend {
+    reverse_proxy broker-service:80
+}

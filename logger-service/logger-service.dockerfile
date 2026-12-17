@@ -15,5 +15,6 @@ WORKDIR /root/
 COPY --from=builder /app/loggerService .
 
 EXPOSE 80
+EXPOSE 50001
 
 CMD ["./loggerService"]
