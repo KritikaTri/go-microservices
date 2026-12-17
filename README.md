@@ -9,7 +9,7 @@ The main goal of this project is to provide a clear and concise understanding of
 ## Demo video
 
 <video controls width="100%">
-	<source src="docs/demo.webm" type="video/webm">
+	<source src="https://raw.githubusercontent.com/KritikaTri/go-microservices/main/docs/demo.webm" type="video/webm">
 	[Watch the project demo video](docs/demo.webm)
 </video>
 
