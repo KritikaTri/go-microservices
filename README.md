@@ -6,17 +6,23 @@ The main goal of this project is to provide a clear and concise understanding of
 
 ![Project Architecture](go-micro-arch.png)
 
+## Demo video
+
+<video controls width="100%">
+	<source src="docs/demo.webm" type="video/webm">
+	[Watch the project demo video](docs/demo.webm)
+</video>
+
 ## Services
 
-| Service | Responsibility | Folder |
-| --- | --- | --- |
-| Authentication | Validates users with PostgreSQL-backed credentials. | [authentication-service](authentication-service/) |
-| Broker | Public API entry point for authentication, logging, events, and mail. | [broker-service](broker-service/) |
-| Frontend | Browser UI for exercising the microservice workflows. | [front-end](front-end/) |
-| Listener | Consumes RabbitMQ events and forwards log entries. | [listener-service](listener-service/) |
-| Logger | Stores log entries in MongoDB and exposes RPC/gRPC logging APIs. | [logger-service](logger-service/) |
-| Mail | Sends messages through the configured SMTP server or local MailHog. | [mail-service](mail-service/) |
+These are the core services that perform distributed actions:
 
+- [Authentication service](authentication-service/) validates users with PostgreSQL-backed credentials.
+- [Broker service](broker-service/) is the central entry point for authentication, logging, events, and mail requests.
+- [Logger service](logger-service/) stores log entries in MongoDB and handles RPC and gRPC logging calls.
+- [Mail service](mail-service/) handles sending messages through the configured SMTP server or local MailHog.
+- [Listener service](listener-service/) consumes RabbitMQ events and forwards log entries.
+- [Frontend](front-end/) provides the browser interface for testing the service workflows.
 
 The primary deployment target is Kubernetes.
 
@@ -58,7 +64,3 @@ make deploy_k8s
 ```
 
 The manifests are in `project/k8s`, with ingress rules in `project/ingress.yml`.
-
-## Demo video
-
-[Watch the project demo video](docs/demo.webm)
