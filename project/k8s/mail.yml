@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailer-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mailer-service
+  template:
+    metadata:
+      labels:
+        app: mailer-service
+    spec:
+      containers:
+        - name: mailer-service
+          image: kritipa/mail-service:latest
+          ports:
+            - containerPort: 80
+          env:
+            - name: MAIL_HOST
+              value: mailhog
+            - name: MAIL_PORT
+              value: "1025"
+            - name: MAIL_ENCRYPTION
+              value: none
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mailer-service
+spec:
+  selector:
+    app: mailer-service
+  ports:
+    - port: 80
+      targetPort: 80

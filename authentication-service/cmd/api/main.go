@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	_ "github.com/lib/pq"
 )
@@ -25,14 +26,24 @@ func main() {
 		dsn = "host=localhost port=5432 user=postgres password=password dbname=users sslmode=disable timezone=UTC connect_timeout=5"
 	}
 
-	db, err := sql.Open("postgres", dsn)
-	if err != nil {
-		log.Fatal("Cannot connect to postgres:", err)
+	var db *sql.DB
+	var err error
+	for attempt := 1; attempt <= 10; attempt++ {
+		db, err = sql.Open("postgres", dsn)
+		if err == nil {
+			err = db.Ping()
+		}
+		if err == nil {
+			break
+		}
+		log.Printf("Postgres not ready, retrying (%d/10): %v", attempt, err)
+		if db != nil {
+			db.Close()
+		}
+		time.Sleep(2 * time.Second)
 	}
-
-	err = db.Ping()
-	if err != nil {
-		log.Fatal("Cannot ping postgres:", err)
+	if db == nil || db.Ping() != nil {
+		log.Fatal("Cannot connect to postgres")
 	}
 
 	log.Println("Connected to postgres!")
